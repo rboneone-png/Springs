@@ -1,0 +1,11 @@
+# 讓容器自己向平台驗證成員：
+#   AUTH_URL=http://platform:3000/api/auth/check LOGIN_URL=https://platform/login \
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.auth.yml up -d --build
+services:
+  springcalc:
+    environment:
+      AUTH_URL: ${AUTH_URL}
+      LOGIN_URL: ${LOGIN_URL}
+    volumes:
+      - ./nginx.auth.conf:/etc/nginx/templates/default.conf.template:ro
+    command: ["sh","-c","rm -f /etc/nginx/conf.d/default.conf; exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
