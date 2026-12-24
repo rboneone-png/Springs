@@ -964,11 +964,13 @@ function collectTab(t){const o={},mid=t<3?FORMS[t].multi.id:null;
  return o}
 function applyTab(t,o){
  const mid=t<3?FORMS[t].multi.id:null;
- if(mid&&Array.isArray(o[mid])){const m=FORMS[t].multi;$("#m"+t).innerHTML=o[mid].map((x,i)=>multiRow(t,i,x==null?"":clean(fromSi(x,m.kind)))).join("")}
+ if(mid&&Array.isArray(o[mid])){const m=FORMS[t].multi;$("#m"+t).innerHTML=o[mid].map((x,i)=>multiRow(t,i,x==null?"":clean(fromSi(x,m.kind)))).join("");
+  if(m.kind!=="none")[...$("#m"+t).querySelectorAll("input")].forEach((el,i)=>{const x=o[mid][i];if(typeof x==="number"){el.dataset.si=x;el.dataset.disp=el.value}})}
  document.querySelectorAll(`[data-t="${t}"]`).forEach(el=>{const id=el.dataset.id;if(id===mid||!(id in o))return;const v=o[id];
   if(el.type==="checkbox")el.checked=!!v;
   else if(el.tagName==="SELECT")el.value=String(v);
-  else{delete el.dataset.si;delete el.dataset.disp;el.value=v==null?"":typeof v==="number"?clean(el.dataset.k&&el.dataset.k!=="none"?fromSi(v,el.dataset.k):v):String(v)}});
+  else{delete el.dataset.si;delete el.dataset.disp;el.value=v==null?"":typeof v==="number"?clean(el.dataset.k&&el.dataset.k!=="none"?fromSi(v,el.dataset.k):v):String(v);
+   if(typeof v==="number"&&el.dataset.k&&el.dataset.k!=="none"){el.dataset.si=v;el.dataset.disp=el.value}}});
  if(t===2){FIAUTO=!!o._fiAuto;FMAUTO=!!o._fmAuto}
  go(t);render(t)}
 function fileText(){return JSON.stringify({format:"springcalc",version:1,tab:cur,tabName:TABN[cur],saved:new Date().toISOString(),data:collectTab(cur)},null,1)}

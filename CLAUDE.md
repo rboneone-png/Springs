@@ -9,3 +9,5 @@
 
 - 表面處理／熱處理、扭力自由角度 α0／旋向、拉伸鉤型等欄位，APP 的對應程式在 `ui/Treat.kt` 與 `ui/Screens.kt`；網頁版 `SURF/HTS/treatCheck` 改動時兩邊要同步。
 - 3D 模型只在網頁版（`web/spring3d.js` + `web/vendor/`）；APP 的 3D 按鈕用瀏覽器開啟 Pages 網頁並以 `#s3d=<JSON>` 帶入規格。
+
+- 自動化測試在 `tests/`（`cd tests && npm install && npm test`；e2e 需 Playwright）：`calc.test.js` 計算基準、`e2e.test.js` 網頁操作、`consistency.test.js` 檢查 APP 與網頁一致（drawing.js 是否已 sync、Manual.kt 與 MAN、材質表）。CI 在編譯前先跑，失敗不發版。改公式或功能時，同步更新測試的基準值。
