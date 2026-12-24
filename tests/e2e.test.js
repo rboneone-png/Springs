@@ -161,3 +161,57 @@ test('手機寬度：不會出現水平捲動', opt, async () => {
   for (let t = 0; t < 4; t++) { await tab(page, t); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2), '分頁 ' + t); }
   await ctx.close();
 });
+
+/* ---------- 專案管理 ---------- */
+async function newProject(page, name) {
+  page.removeAllListeners('dialog'); page.on('dialog', d => d.accept(name));
+  await page.click('#projbtn'); await page.click('[data-pj="new"]');
+}
+test('專案：建立→存入規格→改值再存（產生版本記錄）→還原', opt, async () => {
+  const { ctx, page, errs } = await open();
+  await newProject(page, '測試專案'); assert.match(await text(page, '#projbody'), /測試專案/);
+  await page.fill('#pjname', '規格A'); await page.click('[data-pj="store"]');
+  assert.match(await text(page, '#projbody'), /規格A/); assert.match(await text(page, '#projbody'), /版本記錄（0）/);
+  await page.click('#projclose'); await fill(page, 0, 'd', '3');          // 改線徑再存
+  await page.click('#projbtn'); await page.fill('#pjname', '規格A'); await page.click('[data-pj="store"]');
+  assert.match(await text(page, '#projbody'), /版本記錄（1）/); assert.equal(await page.$$eval('.pji', e => e.length), 1);
+  await page.click('[data-pj="hist"]'); await page.click('[data-pj="restore"]');   // dialog 已自動接受
+  await page.click('[data-pj="load"]');
+  assert.equal(await page.inputValue('#p0 [data-id="d"]'), '2');            // 還原成舊版（d=2）
+  assert.match(await text(page, '#fname'), /規格A/);
+  assert.deepEqual(errs, []); await ctx.close();
+});
+test('專案：狀態、備註、複製、刪除，重新整理後仍在', opt, async () => {
+  const { ctx, page } = await open();
+  await newProject(page, 'P1'); await page.fill('#pjname', 'X'); await page.click('[data-pj="store"]');
+  await page.selectOption('[data-pj="status"]', '2'); await page.click('[data-pj="dup"]');
+  assert.equal(await page.$$eval('.pji', e => e.length), 2);
+  await page.reload(); await page.click('#projbtn'); await page.click('[data-pj="open"]');
+  assert.equal(await page.$$eval('.pji', e => e.length), 2); assert.match(await text(page, '#projbody'), /核准/);
+  page.removeAllListeners('dialog'); page.on('dialog', d => d.accept());
+  await page.click('[data-pj="del"]'); assert.equal(await page.$$eval('.pji', e => e.length), 1);
+  await ctx.close();
+});
+test('專案：匯出後匯入，內容與狀態一致；壞檔被拒絕', opt, async () => {
+  const { ctx, page } = await open();
+  await tab(page, 2); await fill(page, 2, 'd', '2.2');
+  await newProject(page, 'Exp'); await page.fill('#pjname', '拉伸一'); await page.click('[data-pj="store"]');
+  await page.selectOption('[data-pj="status"]', '1');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-pj="export"]')]);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scpj-')), f = path.join(dir, 'Exp.springproj.json'); await dl.saveAs(f);
+  const j = JSON.parse(fs.readFileSync(f, 'utf8')); assert.equal(j.format, 'springproject'); assert.equal(j.project.items[0].tab, 2); assert.equal(j.project.items[0].data.d, 2.2);
+  const b = await open(); await b.page.click('#projbtn'); await b.page.setInputFiles('#pjin', f);
+  await b.page.waitForSelector('.pji'); assert.match(await text(b.page, '#projbody'), /拉伸一/); assert.match(await text(b.page, '#projbody'), /審核中/);
+  await b.page.click('[data-pj="load"]'); assert.equal(await b.page.inputValue('#p2 [data-id="d"]'), '2.2');
+  const msgs = []; b.page.removeAllListeners('dialog'); b.page.on('dialog', d => { msgs.push(d.message()); d.accept(); });
+  const bad = path.join(dir, 'bad.json'); fs.writeFileSync(bad, '{"format":"springcalc"}');
+  await b.page.click('#projbtn'); await b.page.click('[data-pj="back"]'); await b.page.setInputFiles('#pjin', bad); await b.page.waitForTimeout(300);
+  assert.ok(msgs.some(m => /無法讀取/.test(m)));
+  await b.ctx.close(); await ctx.close(); fs.rmSync(dir, { recursive: true });
+});
+test('專案：名稱含特殊字元不會破壞畫面（HTML 逸出）', opt, async () => {
+  const { ctx, page, errs } = await open();
+  await newProject(page, '<img src=x onerror=alert(1)>"&');
+  assert.equal(await page.$$eval('#projbody img', e => e.length), 0); assert.deepEqual(errs, []);
+  await ctx.close();
+});

@@ -11,3 +11,5 @@
 - 3D 模型只在網頁版（`web/spring3d.js` + `web/vendor/`）；APP 的 3D 按鈕用瀏覽器開啟 Pages 網頁並以 `#s3d=<JSON>` 帶入規格。
 
 - 自動化測試在 `tests/`（`cd tests && npm install && npm test`；e2e 需 Playwright）：`calc.test.js` 計算基準、`e2e.test.js` 網頁操作、`consistency.test.js` 檢查 APP 與網頁一致（drawing.js 是否已 sync、Manual.kt 與 MAN、材質表）。CI 在編譯前先跑，失敗不發版。改公式或功能時，同步更新測試的基準值。
+- 說明書 `MAN`（網頁版）是單一來源：改完後執行 `python3 tools/gen_manual_kt.py` 重新產生 APP 的 `ui/Manual.kt`，再用 `NODE_PATH=$(npm root -g) node tools/make_manual_pdf.js <版本號>` 重做 PDF。
+- 專案管理（專案→規格項目、狀態、備註、版本記錄、匯出／匯入）：網頁版在 `index.html` 的 `pj*` 函式（存 localStorage），APP 在 `ui/Projects.kt`（存 filesDir/projects.json）；兩邊資料格式相同，專案檔 `.springproj.json` 互通。

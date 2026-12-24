@@ -48,9 +48,11 @@ private fun App() {
     val tab = Tab.entries[pagerState.currentPage]
     var units by rememberSaveable { mutableStateOf(Units.METRIC) }
     var showManual by rememberSaveable { mutableStateOf(false) }
+    var showProj by rememberSaveable { mutableStateOf(false) }
     var drawingJson by remember { mutableStateOf<String?>(null) }
     val io = remember { FileIo() }
     val ctx = LocalContext.current
+    val store = remember { ProjectStore(java.io.File(ctx.filesDir, "projects.json")) }
     var fileMenu by remember { mutableStateOf(false) }
     fun fileName(uri: Uri): String? = runCatching {
         ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
@@ -88,6 +90,7 @@ private fun App() {
                 Box {
                     TextButton(onClick = { fileMenu = true }) { Text("檔案") }
                     DropdownMenu(fileMenu, { fileMenu = false }) {
+                        DropdownMenuItem(text = { Text("專案管理…") }, onClick = { fileMenu = false; showProj = true })
                         DropdownMenuItem(text = { Text("開啟檔案…") }, onClick = { fileMenu = false; openLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain", "*/*")) })
                         DropdownMenuItem(text = { Text("儲存這一頁…") }, onClick = { fileMenu = false; save(false) })
                     }
@@ -120,6 +123,11 @@ private fun App() {
         }
     }
     if (showManual) ManualScreen { showManual = false }
+    if (showProj) ProjectScreen(store, io, tab.ordinal, Tab.entries.map { it.title }, io.name ?: "${tab.title}規格",
+        onLoad = { t, data, name ->
+            scope.launch { pagerState.animateScrollToPage(t) }
+            io.loads[t]?.invoke(data); io.name = name; showProj = false
+        }, onClose = { showProj = false })
     drawingJson?.let { DrawingScreen(it, io.name, { n -> io.name = n }) { drawingJson = null } }
     }
 }
