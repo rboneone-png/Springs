@@ -1,0 +1,7 @@
+{
+  "name": "springs-tests",
+  "private": true,
+  "description": "網頁版／計算核心／APP 同步的自動化測試",
+  "scripts": { "test": "node --test *.test.js", "unit": "node --test calc.test.js consistency.test.js", "e2e": "node --test e2e.test.js" },
+  "devDependencies": { "playwright": "1.49.1" }
+}
